@@ -16,6 +16,7 @@ enum WDATAImportWorkflow {
         from urls: [URL],
         knownCustomerCodes: Set<String>,
         knownCustomerNames: Set<String>,
+        knownCustomerPairs: Set<String> = [],
         existingTickets: Set<String>,
         servicePeriod: String
     ) -> WDATAImportPreview {
@@ -48,6 +49,7 @@ enum WDATAImportWorkflow {
                         existingTickets: existingTickets,
                         knownCustomerCodes: knownCustomerCodes,
                         knownCustomerNames: knownCustomerNames,
+                        knownCustomerPairs: knownCustomerPairs,
                         billingPeriod: servicePeriod
                     )
 

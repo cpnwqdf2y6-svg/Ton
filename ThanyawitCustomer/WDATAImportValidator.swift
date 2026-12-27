@@ -19,6 +19,7 @@ enum WDATAImportValidator {
         existingTickets: Set<String> = [],
         knownCustomerCodes: Set<String> = [],
         knownCustomerNames: Set<String> = [],
+        knownCustomerPairs: Set<String> = [],
         knownVehiclePlates: Set<String> = [],
         billingPeriod: String? = nil
     ) -> [WDATAValidationOutcome] {
@@ -51,9 +52,10 @@ enum WDATAImportValidator {
                !knownCustomerNames.contains(normalizedName) {
                 return WDATAValidationOutcome(rawRecord: record, state: .needsReview("customer name not found in master"))
             }
-            if !record.customerCode.isEmpty, !record.customerName.isEmpty,
-               !knownCustomerCodes.isEmpty, !knownCustomerNames.isEmpty,
-               (!knownCustomerCodes.contains(record.normalizedCustomerCode) || !knownCustomerNames.contains(normalizedName)) {
+            // Code and name may each exist in the master yet belong to
+            // different customers; require the pair itself to match.
+            if !knownCustomerPairs.isEmpty, !record.customerCode.isEmpty, !record.customerName.isEmpty,
+               !knownCustomerPairs.contains(pairKey(code: record.normalizedCustomerCode, name: normalizedName)) {
                 return WDATAValidationOutcome(rawRecord: record, state: .needsReview("customer code/name conflict"))
             }
 
@@ -95,11 +97,21 @@ enum WDATAImportValidator {
         return Double(cleaned) ?? 0
     }
 
-    private static func normalized(_ text: String) -> String {
+    /// Canonical key used for every master-data membership check. Callers
+    /// building the known-* sets must normalize with this same function.
+    static func normalizedKey(_ text: String) -> String {
         text
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "th_TH"))
             .lowercased()
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func pairKey(code: String, name: String) -> String {
+        normalizedKey(code) + "|" + normalizedKey(name)
+    }
+
+    private static func normalized(_ text: String) -> String {
+        normalizedKey(text)
     }
 }
