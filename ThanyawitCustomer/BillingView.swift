@@ -175,9 +175,14 @@ struct BillingView: View {
 
         let preview = WDATAImportWorkflow.preparePreview(
             from: urls,
-            knownCustomerCodes: Set(store.customers.map { $0.customerCode.lowercased() }),
-            knownCustomerNames: Set(store.customers.map { $0.agencyName.lowercased() }),
-            existingTickets: Set(store.billing.values.map { $0.slipTicketNo.lowercased() }),
+            knownCustomerCodes: Set(store.customers.map { WDATAImportValidator.normalizedKey($0.customerCode) }),
+            knownCustomerNames: Set(store.customers.map { WDATAImportValidator.normalizedKey($0.agencyName) }),
+            knownCustomerPairs: Set(
+                store.customers
+                    .filter { !$0.customerCode.isEmpty && !$0.agencyName.isEmpty }
+                    .map { WDATAImportValidator.pairKey(code: $0.customerCode, name: $0.agencyName) }
+            ),
+            existingTickets: Set(store.billing.values.map { WDATAImportValidator.normalizedKey($0.slipTicketNo) }),
             servicePeriod: store.servicePeriod
         )
 

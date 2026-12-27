@@ -245,8 +245,10 @@ struct PDFWeightSlipParser {
         // Keep behavior explicit: always remove classic HH:MM / HH.MM,
         // and remove noisy OCR time forms only when near time-related keywords.
         let timeKeywords = #"(?:เวลาเข้า|เวลาออก|time(?:\s+in|\s+out)?|ชั่งเข้า|ชั่งออก)"#
-        let classicTime = #"\b[0-2]?\d[:.][0-5]\d\b"#
-        let noisyKeywordScopedTime = #"\#(timeKeywords)[^\n\r]{0,20}\b[0-2]?\d(?:[\- ]+[0-5]\d|[0-5]\d)\b"#
+        // Hours are 00-23; a looser [0-2]?\d also matched 24-29 and stripped
+        // decimal weights such as "26.54 t" as if they were times.
+        let classicTime = #"\b(?:[01]?\d|2[0-3])[:.][0-5]\d\b"#
+        let noisyKeywordScopedTime = #"\#(timeKeywords)[^\n\r]{0,20}\b(?:[01]?\d|2[0-3])(?:[\- ]+[0-5]\d|[0-5]\d)\b"#
         let pattern = "\(classicTime)|\(noisyKeywordScopedTime)"
 
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return text }
@@ -255,7 +257,10 @@ struct PDFWeightSlipParser {
     }
 
     private static func extractNumbers(from text: String) -> [Double] {
-        let pattern = #"(?<![A-Za-z0-9])\d{1,3}(?:,\d{3})*(?:\.\d+)?|(?<![A-Za-z0-9])\d+(?:\.\d+)?"#
+        // The grouped alternative must contain at least one ",ddd" and must
+        // consume the whole number: with "*" it matched only "265" of
+        // "26540", so uncomma'd 4-6 digit weights were lost.
+        let pattern = #"(?<![A-Za-z0-9])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|(?<![A-Za-z0-9])\d+(?:\.\d+)?"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
         return regex.matches(in: text, range: range).compactMap { match in
